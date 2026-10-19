@@ -133,11 +133,11 @@ Available properties: `--rrs-color`, `--rrs-border-width`, `--rrs-border-style`,
 
 ## Demo 📺
 
-```bash
-npm run demo
-```
+Every prop side by side, each example with the JSX that produced it: [piecioshka.github.io/react-rubber-stamp/demo/](https://piecioshka.github.io/react-rubber-stamp/demo/).
 
-Builds the package and opens a page with every prop side by side, each example showing the JSX that produced it.
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
