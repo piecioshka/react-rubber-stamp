@@ -32,6 +32,23 @@ export function hashSeed(seed: string | number): number {
 }
 
 /**
+ * Wraps an SVG document in a CSS `url()` data URI.
+ *
+ * Only the characters that would break the URI or the surrounding CSS string
+ * are escaped. `encodeURIComponent` also escapes spaces, `=`, `/` and `:`,
+ * which roughly doubles the size of an SVG made of hundreds of small elements
+ * and lands verbatim in server-rendered HTML. The decoded image is identical.
+ */
+export function toMaskUrl(svg: string): string {
+  const escaped = svg.replace(
+    /[%#<>"]/g,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+
+  return `url("data:image/svg+xml;utf8,${escaped}")`;
+}
+
+/**
  * How aggressively the ink is eaten away.
  *
  * The turbulence output is pushed through a `feComponentTransfer` whose table
@@ -136,7 +153,7 @@ export function buildTextureMask(
     `</svg>`,
   ].join("");
 
-  return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+  return toMaskUrl(svg);
 }
 
 /**
@@ -248,20 +265,24 @@ export function buildSpeckleMask(
     const spread = random() * random();
     const r = ((min + spread * (max - min)) * size).toFixed(2);
     // Varying opacity reads as dots pressed with different amounts of ink.
-    // In a mask only the alpha channel counts, so the fill is always white and
-    // the strength comes from opacity alone.
+    // In a mask only the alpha channel counts, so the fill (set on the group
+    // below) is always white and the strength comes from opacity alone.
     const dotOpacity = (0.18 + random() * (maxOpacity - 0.18)).toFixed(2);
 
     dots.push(
-      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" opacity="${dotOpacity}"/>`,
+      `<circle cx="${cx}" cy="${cy}" r="${r}" opacity="${dotOpacity}"/>`,
     );
   }
 
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">`,
+    // The fill is set once on the group instead of on every dot: with
+    // hundreds of dots the repeated attribute was a large share of the size.
+    `<g fill="#fff">`,
     ...dots,
+    `</g>`,
     `</svg>`,
   ].join("");
 
-  return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+  return toMaskUrl(svg);
 }

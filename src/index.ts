@@ -6,4 +6,7 @@ export {
   hashSeed,
   SPECKLE_LEVELS,
 } from "./texture";
-export { CSS, STYLE_ELEMENT_ID } from "./styles";
+export { CSS, STYLE_ELEMENT_ID, getStampCss, injectStyles } from "./styles";
+export type { InjectStylesOptions } from "./styles";
+export { StampStyles } from "./StampStyles";
+export type { StampStylesProps } from "./StampStyles";

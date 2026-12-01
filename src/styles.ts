@@ -56,8 +56,12 @@ export const CSS = `
   transform: rotate(var(--rrs-rotate)) scaleX(var(--rrs-font-stretch));
   transform-origin: center;
   user-select: none;
-  /* Tiled at its natural size instead of stretched, so a long sentence carries
+  /* The wear mask arrives as a custom property set by the component, so the
+     data URI is written into the markup once rather than once per prefix.
+     Tiled at its natural size instead of stretched, so a long sentence carries
      the same grain as a short word. */
+  -webkit-mask-image: var(--rrs-mask);
+  mask-image: var(--rrs-mask);
   -webkit-mask-size: var(--rrs-tile-size) var(--rrs-tile-size);
   mask-size: var(--rrs-tile-size) var(--rrs-tile-size);
   -webkit-mask-repeat: repeat;
@@ -92,15 +96,36 @@ export const CSS = `
 }
 `;
 
+/**
+ * The stylesheet as a string, for rendering it yourself: into `<head>` during
+ * server rendering, into a file, or into a style element that carries a CSP
+ * nonce. `<StampStyles>` wraps this for React.
+ */
+export function getStampCss(): string {
+  return CSS;
+}
+
+export interface InjectStylesOptions {
+  /**
+   * CSP nonce for the injected `<style>` element, needed when the page's
+   * Content Security Policy restricts `style-src` to nonces.
+   */
+  nonce?: string;
+}
+
 let injected = false;
 
 /**
  * Appends the stylesheet to `<head>` exactly once per document.
  *
- * Safe to call during SSR — without a `document` it simply does nothing, and
- * the client picks it up on hydration.
+ * The component calls this on its own, so you only need it to pass a CSP
+ * `nonce`: call it once with the nonce before the first stamp renders.
+ *
+ * Safe to call during SSR: without a `document` it does nothing. Render
+ * `<StampStyles>` into the server markup to have the stamp styled before
+ * hydration; this function then finds that element and leaves it alone.
  */
-export function injectStyles(): void {
+export function injectStyles(options: InjectStylesOptions = {}): void {
   if (injected || typeof document === "undefined") {
     return;
   }
@@ -112,9 +137,22 @@ export function injectStyles(): void {
 
   const style = document.createElement("style");
   style.id = STYLE_ELEMENT_ID;
+
+  if (options.nonce) {
+    style.setAttribute("nonce", options.nonce);
+  }
+
   style.textContent = CSS;
   document.head.appendChild(style);
 
+  injected = true;
+}
+
+/**
+ * Records that the stylesheet is provided by a rendered `<StampStyles>`, so
+ * stamps do not append a second copy of it.
+ */
+export function markStylesProvided(): void {
   injected = true;
 }
 

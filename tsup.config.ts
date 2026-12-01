@@ -5,7 +5,9 @@ export default defineConfig({
   format: ["esm", "cjs"],
   dts: true,
   clean: true,
-  sourcemap: true,
+  // No source maps: they are not shipped, and a sourceMappingURL pointing at a
+  // missing file makes some bundlers warn in consumer builds.
+  sourcemap: false,
   treeshake: true,
   external: ["react"],
 });

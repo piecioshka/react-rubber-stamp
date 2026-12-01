@@ -1,10 +1,6 @@
 import * as React from "react";
-import {
-  buildTextureMask,
-  buildSpeckleMask,
-  type Distress,
-  type Speckle,
-} from "./texture";
+import type { Distress, Speckle } from "./texture";
+import { getSpeckleMask, getTextureMask } from "./maskCache";
 import { injectStyles } from "./styles";
 
 export type { Distress, Speckle };
@@ -81,15 +77,21 @@ export const Stamp = React.forwardRef<HTMLSpanElement, StampProps>(
 
     const resolvedSeed =
       seed ?? (typeof children === "string" ? children : "react-rubber-stamp");
-    const mask = buildTextureMask(distress, resolvedSeed);
+    // Masks are memoized per stamp and cached across stamps (see maskCache),
+    // so a re-render or a list of identical stamps does not rebuild the SVG.
+    const mask = React.useMemo(
+      () => getTextureMask(distress, resolvedSeed),
+      [distress, resolvedSeed],
+    );
 
     // Splatter tracks the wear unless asked otherwise: a stamp worn enough to
     // lose ink is the same stamp that flicks it around. The default stays a
     // step below the matching wear level, because splatter competes with the
     // text for attention in a way the wear mask does not.
-    const speckleMask = buildSpeckleMask(
-      speckle ?? SPECKLE_FOR_DISTRESS[distress],
-      resolvedSeed,
+    const speckleLevel = speckle ?? SPECKLE_FOR_DISTRESS[distress];
+    const speckleMask = React.useMemo(
+      () => getSpeckleMask(speckleLevel, resolvedSeed),
+      [speckleLevel, resolvedSeed],
     );
 
     // Only the props that were actually passed become custom properties, so
@@ -112,6 +114,13 @@ export const Stamp = React.forwardRef<HTMLSpanElement, StampProps>(
       cssVariables["--rrs-blend-mode"] = blendMode;
     }
 
+    // Passed as a custom property rather than as `mask-image` itself: the
+    // stylesheet applies it to both the prefixed and the standard property,
+    // so the data URI lands in the markup once instead of twice.
+    if (mask !== undefined) {
+      cssVariables["--rrs-mask"] = mask;
+    }
+
     if (speckleMask !== undefined) {
       cssVariables["--rrs-speckle-mask"] = speckleMask;
     }
@@ -128,11 +137,7 @@ export const Stamp = React.forwardRef<HTMLSpanElement, StampProps>(
         {...rest}
         ref={ref}
         className={classNames.join(" ")}
-        style={{
-          ...cssVariables,
-          ...(mask ? { WebkitMaskImage: mask, maskImage: mask } : null),
-          ...style,
-        }}
+        style={{ ...cssVariables, ...style }}
       >
         {children}
       </span>

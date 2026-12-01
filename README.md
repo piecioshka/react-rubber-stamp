@@ -30,7 +30,7 @@ import { Stamp } from "react-rubber-stamp";
 <Stamp>Beta</Stamp>;
 ```
 
-That is the whole setup. There is no stylesheet to import — the component injects its CSS into `<head>` on first render.
+That is the whole setup. There is no stylesheet to import — the component injects its CSS into `<head>` on first render. Rendering on the server? See "Server rendering and CSP" below.
 
 ```tsx
 <Stamp color="#1e6f3f" rotate={6}>Approved</Stamp>
@@ -122,6 +122,40 @@ Available properties: `--rrs-color`, `--rrs-border-width`, `--rrs-border-style`,
 
 > [!TIP]
 > Sizes are in `em` on purpose. Overriding one with a pixel value pins it while everything else keeps scaling, which is usually not what you want.
+
+## Server rendering and CSP 🛡️
+
+On the client the stylesheet injects itself, but during server rendering there is no `document` to inject into, so server HTML arrives without it and the stamp stays unstyled until hydration. Render `<StampStyles>` in `<head>` to ship the stylesheet with the markup. The client finds it by id and does not add a second copy.
+
+```tsx
+// Next.js app/layout.tsx, Remix app/root.tsx, ...
+import { StampStyles } from "react-rubber-stamp";
+
+<html>
+  <head>
+    <StampStyles nonce={nonce} />
+  </head>
+  <body>{children}</body>
+</html>;
+```
+
+`nonce` is optional; pass it when your Content Security Policy limits `style-src` to nonces. Prefer to render the `<style>` element yourself? `getStampCss()` returns the stylesheet as a string.
+
+In a client-only app under the same policy, call `injectStyles({ nonce })` once before the first stamp renders, so the injected `<style>` element carries the nonce:
+
+```tsx
+import { injectStyles } from "react-rubber-stamp";
+
+// Vite's convention; read the nonce from wherever your server puts it.
+const nonce = document.querySelector<HTMLMetaElement>(
+  "meta[property=csp-nonce]",
+)?.nonce;
+
+injectStyles({ nonce });
+```
+
+> [!NOTE]
+> Each stamp also sets its ink color, rotation and texture through inline custom properties (`style="--rrs-color: ..."`). React sets them from JavaScript on the client, which CSP allows, but server-rendered `style` attributes need `style-src-attr 'unsafe-inline'` (or `'unsafe-inline'` in `style-src`). Without it the browser drops them and React does not re-apply them on hydration.
 
 ## Notes 📒
 

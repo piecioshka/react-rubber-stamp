@@ -1,7 +1,13 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Stamp } from "./Stamp";
-import { CSS, STYLE_ELEMENT_ID, resetStylesForTesting } from "./styles";
+import { StampStyles } from "./StampStyles";
+import {
+  CSS,
+  STYLE_ELEMENT_ID,
+  injectStyles,
+  resetStylesForTesting,
+} from "./styles";
 import {
   hashSeed,
   buildTextureMask,
@@ -59,13 +65,41 @@ describe("Stamp", () => {
   it("applies a mask by default and drops it when distress is none", () => {
     const { rerender } = render(<Stamp>Beta</Stamp>);
     expect(screen.getByText("Beta").getAttribute("style")).toContain(
-      "mask-image",
+      "--rrs-mask",
     );
 
     rerender(<Stamp distress="none">Beta</Stamp>);
     expect(screen.getByText("Beta").getAttribute("style")).not.toContain(
-      "mask-image",
+      "--rrs-mask",
     );
+  });
+
+  it("applies the wear mask from the stylesheet, not inline", () => {
+    // The mask is a custom property, so the data URI is not repeated for the
+    // prefixed and the standard property in the markup.
+    expect(CSS).toContain("-webkit-mask-image: var(--rrs-mask)");
+    expect(CSS).toContain("mask-image: var(--rrs-mask)");
+  });
+
+  it("puts a CSP nonce on the injected style element", () => {
+    injectStyles({ nonce: "r4nd0m" });
+    render(<Stamp>Beta</Stamp>);
+
+    const styles = document.querySelectorAll(`#${STYLE_ELEMENT_ID}`);
+
+    expect(styles).toHaveLength(1);
+    expect(styles[0].getAttribute("nonce")).toBe("r4nd0m");
+  });
+
+  it("does not inject a second stylesheet next to <StampStyles>", () => {
+    render(
+      <>
+        <StampStyles />
+        <Stamp>Beta</Stamp>
+      </>,
+    );
+
+    expect(document.querySelectorAll(`#${STYLE_ELEMENT_ID}`)).toHaveLength(1);
   });
 
   it("keeps the same mask across renders so SSR and client agree", () => {

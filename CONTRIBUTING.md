@@ -42,10 +42,12 @@ Builds the package and opens a page with every prop side by side, each example s
 
 ```
 src/Stamp.tsx        - the <Stamp> component
+src/StampStyles.tsx  - the stylesheet as a <style> element for server rendering
 src/styles.ts        - CSS injected into <head> on first render
 src/texture.ts       - generated fractal noise for the worn-ink mask
+src/maskCache.ts     - bounded cache of generated masks shared by all stamps
 src/index.ts         - public exports
-src/Stamp.test.tsx   - tests (Vitest + Testing Library, jsdom)
+src/*.test.tsx       - tests (Vitest + Testing Library; jsdom, SSR in node)
 demo/                - demo page published to GitHub Pages
 scripts/             - screenshot capture
 docs/screenshots/    - images used in the README
@@ -58,7 +60,7 @@ docs/screenshots/    - images used in the README
 
 ## Releasing
 
-`npm version <patch|minor|major>` triggers the `postversion` hook: it regenerates `CHANGELOG.md` with auto-changelog, amends the version commit and moves the tag. `prepublishOnly` builds `dist/` before publishing.
+`npm version <patch|minor|major>` triggers the `postversion` hook: it regenerates `CHANGELOG.md` with auto-changelog, amends the version commit and moves the tag. `prepack` builds `dist/` before packing or publishing. The tarball carries only `dist/`, `README.md`, `LICENSE` and `CHANGELOG.md`; the demo and screenshots stay in the repo.
 
 ## Conventions
 
